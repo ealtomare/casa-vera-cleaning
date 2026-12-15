@@ -3,29 +3,25 @@
 <head>
   <meta charset="UTF-8">
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Book Your Cleaning | Casa Vera Cleaning</title>
 
   <link rel="stylesheet" href="styles.css">
+<meta name="robots" content="noindex">
 </head>
 
 <body>
-  <main class="quote-page">
+  <a class="skip-link" href="#main">Skip to content</a><main class="quote-page" id="main">
     <section class="quote-container">
-      <header class="quote-header">
+      <a class="back-link" href="/">Casa Vera Cleaning home</a><header class="quote-header">
         <p class="eyebrow">Casa Vera Cleaning</p>
-        <h1>Choose your cleaning time</h1>
+        <h1>Arrange your cleaning</h1>
 
-        <p>
-          Review your estimate and enter your service information.
-        </p>
+        <p>A request becomes an appointment only after you receive a separate confirmation.</p>
       </header>
 
-      <section id="booking-summary" class="quote-result">
+      <section id="booking-summary" class="quote-result" hidden="">
         <h2>Your estimate</h2>
 
         <div class="price-block">
@@ -33,11 +29,7 @@
           <strong id="booking-initial-price"></strong>
         </div>
 
-        <div
-          id="booking-recurring-block"
-          class="price-block"
-          hidden
-        >
+        <div id="booking-recurring-block" class="price-block" hidden>
           <span id="booking-recurring-label">
             Future cleanings
           </span>
@@ -50,96 +42,52 @@
         <a href="/quote.html">Change quote details</a>
       </section>
 
-      <form id="booking-form">
+      <section id="booking-fallback" class="notice"><h2>Let’s arrange your cleaning.</h2>
+<p>Please send a quote request so we can confirm the scope, price, and an appointment with you.</p>
+<a class="button" href="/?from=estimate#quote">Request this cleaning</a></section><form id="booking-form" hidden="" method="POST">
         <div class="form-row">
           <div class="form-field">
             <label for="firstName">First name</label>
 
-            <input
-              id="firstName"
-              name="firstName"
-              type="text"
-              autocomplete="given-name"
-              required
-            >
+            <input id="firstName" name="firstName" type="text" autocomplete="given-name" required>
           </div>
 
           <div class="form-field">
             <label for="lastName">Last name</label>
 
-            <input
-              id="lastName"
-              name="lastName"
-              type="text"
-              autocomplete="family-name"
-              required
-            >
+            <input id="lastName" name="lastName" type="text" autocomplete="family-name" required>
           </div>
         </div>
 
         <div class="form-field">
           <label for="email">Email address</label>
 
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            required
-          >
+          <input id="email" name="email" type="email" autocomplete="email" required>
         </div>
 
         <div class="form-field">
           <label for="phone">Phone number</label>
 
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            autocomplete="tel"
-            required
-          >
+          <input id="phone" name="phone" type="tel" autocomplete="tel" required>
         </div>
 
         <div class="form-field">
           <label for="address">Street address</label>
 
-          <input
-            id="address"
-            name="address"
-            type="text"
-            autocomplete="street-address"
-            required
-          >
+          <input id="address" name="address" type="text" autocomplete="street-address" required>
         </div>
 
         <div class="form-row">
           <div class="form-field">
             <label for="city">City</label>
 
-            <input
-              id="city"
-              name="city"
-              type="text"
-              autocomplete="address-level2"
-              value="Austin"
-              required
-            >
+            <input id="city" name="city" type="text" autocomplete="address-level2" value="Austin" required>
           </div>
 
           <div class="form-field">
             <label for="bookingZipCode">ZIP code</label>
 
-            <input
-              id="bookingZipCode"
-              name="bookingZipCode"
-              type="text"
-              inputmode="numeric"
-              maxlength="5"
-              autocomplete="postal-code"
-              readonly
-              required
-            >
+            <input id="bookingZipCode" name="bookingZipCode" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" readonly required>
           </div>
         </div>
 
@@ -148,12 +96,7 @@
             Preferred cleaning date
           </label>
 
-          <input
-            id="requestedDate"
-            name="requestedDate"
-            type="date"
-            required
-          >
+          <input id="requestedDate" name="requestedDate" type="date" required>
         </div>
 
         <div class="form-field">
@@ -161,32 +104,17 @@
             Available appointment times
         </label>
 
-        <select
-            id="selectedSlot"
-            name="selectedSlot"
-            required
-            disabled
-        >
+        <select id="selectedSlot" name="selectedSlot" required disabled>
             <option value="">Choose a date first</option>
         </select>
 
-        <p
-            id="availability-status"
-            role="status"
-            aria-live="polite"
-        ></p>
+        <p id="availability-status" role="status" aria-live="polite"></p>
         </div>
 
         <div class="form-field">
-          <label for="bookingNotes">
-            Access, pet, or cleaning notes
-          </label>
+          <label for="bookingNotes">Pets or cleaning priorities (no access codes)</label>
 
-          <textarea
-            id="bookingNotes"
-            name="bookingNotes"
-            rows="5"
-          ></textarea>
+          <textarea id="bookingNotes" name="bookingNotes" rows="5"></textarea>
         </div>
 
         <button type="submit">
@@ -195,9 +123,9 @@
 
         <p id="booking-status" role="status" aria-live="polite"></p>
       </form>
-    </section>
+    <p class="contact-note">Need help? <a href="/#quote">Request a quote from our team</a> or call <a href="tel:+15125536367">(512) 553-6367</a>.</p></section>
   </main>
 
-  <script src="booking.js?v=3"></script>
+  <script src="booking.js" type="module"></script>
 </body>
 </html>

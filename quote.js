@@ -1,191 +1,85 @@
-"use strict";
+import { normalizeSelections, makeQuoteState, QUOTE_STORAGE_KEY, createLatestRequestGate } from './lib/domain.mjs';
+import { postJson } from './lib/request.mjs';
+import { QUOTE_ENDPOINT, ONLINE_BOOKING_ENABLED } from './site-config.mjs';
 
-const QUOTE_ENDPOINT =
-  "https://hooks.casaveratx.com/webhook/casavera-quote";
+const form = document.querySelector('#quote-form');
+const service = form.elements.service;
+const frequency = form.elements.frequency;
+const button = document.querySelector('#quote-button');
+const status = document.querySelector('#form-status');
+const result = document.querySelector('#quote-result');
+const continueButton = document.querySelector('#continue-button');
+const gate = createLatestRequestGate();
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+let controller;
+let canContinue = false;
 
-const form = document.querySelector("#quote-form");
-const serviceField = document.querySelector("#service");
-const frequencyField = document.querySelector("#frequency");
-const quoteButton = document.querySelector("#quote-button");
-const formStatus = document.querySelector("#form-status");
-
-const resultSection = document.querySelector("#quote-result");
-const initialPriceElement = document.querySelector("#initial-price");
-const recurringBlock = document.querySelector(
-  "#recurring-price-block"
-);
-const recurringLabel = document.querySelector("#recurring-label");
-const recurringPriceElement = document.querySelector(
-  "#recurring-price"
-);
-const quoteMessage = document.querySelector("#quote-message");
-
-const continueButton =
-  document.querySelector("#continue-button");
-
-const moneyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-const frequencyLabels = {
-  weekly: "Future weekly cleanings",
-  biweekly: "Future biweekly cleanings",
-  monthly: "Future monthly cleanings",
-};
-
-function resetResult() {
-  resultSection.hidden = true;
-  recurringBlock.hidden = true;
-  formStatus.textContent = "";
+function forgetEstimate() {
+  gate.next();
+  controller?.abort();
+  canContinue = false;
+  result.hidden = true;
+  status.textContent = '';
+  button.disabled = false;
+  button.textContent = 'Get my estimate';
+  try { sessionStorage.removeItem(QUOTE_STORAGE_KEY); } catch { /* The fallback form needs no storage. */ }
 }
 
-serviceField.addEventListener("change", () => {
-  if (serviceField.value === "move_in_out") {
-    frequencyField.value = "one_time";
-    frequencyField.disabled = true;
-  } else {
-    frequencyField.disabled = false;
-  }
-
-  resetResult();
+service.addEventListener('change', () => {
+  frequency.disabled = service.value === 'move_in_out';
+  if (frequency.disabled) frequency.value = 'one_time';
+  forgetEstimate();
 });
+form.addEventListener('input', forgetEstimate);
+form.addEventListener('change', forgetEstimate);
 
-form.addEventListener("input", resetResult);
-
-form.addEventListener("submit", async (event) => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
-
-  if (!form.reportValidity()) {
-    return;
-  }
-
-  quoteButton.disabled = true;
-  quoteButton.textContent = "Calculating…";
-  formStatus.textContent = "";
-  resultSection.hidden = true;
-
-  const formData = new FormData(form);
-
-  const requestBody = {
-    service: formData.get("service"),
-    frequency:
-      serviceField.value === "move_in_out"
-        ? "one_time"
-        : formData.get("frequency"),
-    bedrooms: Number(formData.get("bedrooms")),
-    bathrooms: Number(formData.get("bathrooms")),
-    squareFootageBand: formData.get("squareFootageBand"),
-    condition: formData.get("condition"),
-    zipCode: String(formData.get("zipCode")).trim(),
-  };
-
+  if (!form.reportValidity()) return;
+  forgetEstimate();
+  const token = gate.next();
+  controller = new AbortController();
+  button.disabled = true;
+  button.textContent = 'Calculating…';
+  status.textContent = 'Checking your estimate…';
   try {
-    const response = await fetch(QUOTE_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      handleQuoteError(data);
+    const fields = Object.fromEntries(new FormData(form));
+    if (service.value === 'move_in_out') fields.frequency = 'one_time';
+    const selections = normalizeSelections(fields);
+    const data = await postJson(QUOTE_ENDPOINT, selections, { signal: controller.signal });
+    if (!gate.isCurrent(token)) return;
+    if (data?.status === 'manual_review') {
+      status.textContent = 'This home needs a customized quote. Please use the request form or call our team.';
       return;
     }
-
-    if (data.status === "manual_review") {
-      formStatus.textContent =
-        data.message ||
-        "This home requires a customized quote.";
-      return;
+    const state = makeQuoteState(data, selections);
+    document.querySelector('#initial-price').textContent = money.format(state.quote.initialPrice);
+    const recurring = document.querySelector('#recurring-price-block');
+    recurring.hidden = state.quote.recurringPrice === null;
+    if (!recurring.hidden) {
+      document.querySelector('#recurring-price').textContent = money.format(state.quote.recurringPrice);
+      const labels = { weekly: 'Future weekly cleanings', biweekly: 'Future cleanings every two weeks', monthly: 'Future monthly cleanings' };
+      document.querySelector('#recurring-label').textContent = labels[state.quote.recurringFrequency];
     }
-
-    displayQuote(data);
+    document.querySelector('#quote-message').textContent = 'Estimate only. Applicable sales tax is additional. We will confirm the scope, final price, and appointment separately.';
+    try {
+      sessionStorage.setItem(QUOTE_STORAGE_KEY, JSON.stringify(state));
+      canContinue = true;
+    } catch {
+      canContinue = false;
+    }
+    continueButton.textContent = ONLINE_BOOKING_ENABLED && canContinue ? 'Choose a time' : 'Request this cleaning';
+    status.textContent = '';
+    result.hidden = false;
+    result.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   } catch (error) {
-    console.error("Quote request failed:", error);
-
-    formStatus.textContent =
-      "We could not calculate your quote right now. Please try again.";
+    if (gate.isCurrent(token)) status.textContent = error.name === 'AbortError'
+      ? 'The estimate service did not respond in time. You can request a quote from our team below.'
+      : error.message;
   } finally {
-    quoteButton.disabled = false;
-    quoteButton.textContent = "Get my price";
+    if (gate.isCurrent(token)) { button.disabled = false; button.textContent = 'Get my estimate'; }
   }
 });
-
-function displayQuote(data) {
-  initialPriceElement.textContent =
-    moneyFormatter.format(data.initialPrice);
-
-  if (
-    data.recurringPrice !== null &&
-    data.recurringPrice !== undefined
-  ) {
-    recurringLabel.textContent =
-      frequencyLabels[data.recurringFrequency] ||
-      "Future recurring cleanings";
-
-    recurringPriceElement.textContent =
-      moneyFormatter.format(data.recurringPrice);
-
-    recurringBlock.hidden = false;
-
-    quoteMessage.textContent =
-      "Your first visit prepares the home for recurring maintenance service.";
-  } else {
-    recurringBlock.hidden = true;
-
-    quoteMessage.textContent =
-      "This estimate is based on the information you provided.";
-  }
-
-  sessionStorage.setItem(
-    "casaVeraQuote",
-    JSON.stringify({
-      quote: data,
-      customerSelections: {
-        service: data.inputs.service,
-        frequency: data.inputs.frequency,
-        bedrooms: data.inputs.bedrooms,
-        bathrooms: data.inputs.bathrooms,
-        squareFootageBand: data.inputs.squareFootageBand,
-        condition: data.inputs.condition,
-        zipCode: data.inputs.zipCode,
-      },
-    })
-  );
-
-  resultSection.hidden = false;
-
-  resultSection.scrollIntoView({
-    behavior: "smooth",
-    block: "start",
-  });
-}
-
-continueButton.addEventListener("click", () => {
-  window.location.href = "/booking.html";
+continueButton.addEventListener('click', () => {
+  location.href = ONLINE_BOOKING_ENABLED && canContinue ? '/booking.html' : '/?from=estimate#quote';
 });
-
-function handleQuoteError(data) {
-  if (data.status === "outside_service_area") {
-    formStatus.textContent =
-      "Casa Vera does not currently serve this ZIP code.";
-    return;
-  }
-
-  if (
-    data.status === "invalid_request" &&
-    Array.isArray(data.errors)
-  ) {
-    formStatus.textContent = data.errors.join(" ");
-    return;
-  }
-
-  formStatus.textContent =
-    data.message ||
-    "We could not calculate this quote. Please check your answers.";
-}

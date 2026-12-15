@@ -1,310 +1,129 @@
-"use strict";
+import { readQuoteState, SERVICE_LABELS, FREQUENCY_LABELS, tomorrowInAustin,
+  validateSlots, validateBookingReceipt, createLatestRequestGate, QUOTE_STORAGE_KEY } from './lib/domain.mjs';
+import { postJson } from './lib/request.mjs';
+import { ONLINE_BOOKING_ENABLED, AVAILABILITY_ENDPOINT, BOOKING_ENDPOINT } from './site-config.mjs';
 
-const AVAILABILITY_ENDPOINT =
-  "https://hooks.casaveratx.com/webhook/casavera-availability";
+const form = document.querySelector('#booking-form');
+const status = document.querySelector('#booking-status');
+const fallback = document.querySelector('#booking-fallback');
+const summary = document.querySelector('#booking-summary');
+let state = null;
+try { state = readQuoteState(sessionStorage); } catch { /* Use the contact fallback. */ }
 
-const storedQuoteText =
-  sessionStorage.getItem("casaVeraQuote");
-
-if (!storedQuoteText) {
-  window.location.replace("/quote.html");
+// The unfinished database insert must remain disconnected until its contract passes.
+if (!ONLINE_BOOKING_ENABLED || !state) {
+  form.hidden = true;
+  summary.hidden = true;
+  fallback.hidden = false;
 } else {
-  initializeBookingPage(JSON.parse(storedQuoteText));
+  initialize();
 }
 
-function initializeBookingPage(storedData) {
-  const quote = storedData.quote;
-  const selections = storedData.customerSelections;
+function initialize() {
+  form.hidden = false;
+  summary.hidden = false;
+  fallback.hidden = true;
+  const selections = state.customerSelections;
+  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  document.querySelector('#booking-initial-price').textContent = money.format(state.quote.initialPrice);
+  document.querySelector('#booking-service-summary').textContent =
+    `${SERVICE_LABELS[selections.service]} · ${FREQUENCY_LABELS[selections.frequency]} · ${selections.bedrooms} bedrooms · ${selections.bathrooms} bathrooms`;
+  if (state.quote.recurringPrice !== null) {
+    document.querySelector('#booking-recurring-price').textContent = money.format(state.quote.recurringPrice);
+    document.querySelector('#booking-recurring-label').textContent = `${FREQUENCY_LABELS[state.quote.recurringFrequency]} afterward`;
+    document.querySelector('#booking-recurring-block').hidden = false;
+  }
+  document.querySelector('#bookingZipCode').value = selections.zipCode;
+  const date = form.elements.requestedDate;
+  const slots = form.elements.selectedSlot;
+  const availabilityStatus = document.querySelector('#availability-status');
+  const gate = createLatestRequestGate();
+  let availabilityController;
+  let loadedDate = '';
+  let offeredSlots = [];
+  let submitting = false;
+  let uncertain = false;
+  const submit = form.querySelector('button[type="submit"]');
+  date.min = tomorrowInAustin();
+  submit.disabled = true;
 
-  const moneyFormatter = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
+  function resetSlots(message) {
+    offeredSlots = [];
+    loadedDate = '';
+    slots.replaceChildren(new Option(message, ''));
+    slots.disabled = true;
+    submit.disabled = true;
+  }
+  date.addEventListener('change', async () => {
+    const token = gate.next();
+    availabilityController?.abort();
+    availabilityController = new AbortController();
+    resetSlots('Choose a date first');
+    availabilityStatus.textContent = '';
+    date.min = tomorrowInAustin();
+    if (!date.value || !date.checkValidity()) return;
+    const requestedDate = date.value;
+    resetSlots('Checking availability…');
+    availabilityStatus.textContent = 'Checking appointment times…';
+    try {
+      const data = await postJson(AVAILABILITY_ENDPOINT, {
+        requestedDate, service: selections.service, squareFootageBand: selections.squareFootageBand,
+      }, { signal: availabilityController.signal });
+      if (!gate.isCurrent(token) || date.value !== requestedDate) return;
+      offeredSlots = validateSlots(data, requestedDate);
+      loadedDate = requestedDate;
+      slots.replaceChildren(new Option(offeredSlots.length ? 'Choose an available time' : 'No times available', ''));
+      for (const slot of offeredSlots) slots.add(new Option(slot.label, slot.slotId));
+      slots.disabled = offeredSlots.length === 0;
+      availabilityStatus.textContent = offeredSlots.length
+        ? 'Times shown in Austin local time. Availability is checked again when you submit.'
+        : 'No times are available on this date. Please choose another date or contact us.';
+    } catch (error) {
+      if (!gate.isCurrent(token)) return;
+      resetSlots('Unable to load times');
+      availabilityStatus.textContent = 'We could not check times. Please call or use the quote request form.';
+    }
+  });
+  slots.addEventListener('change', () => {
+    submit.disabled = uncertain || submitting || !slots.value || loadedDate !== date.value;
   });
 
-  const serviceLabels = {
-    standard_clean: "Standard cleaning",
-    deep_clean: "Deep cleaning",
-    move_in_out: "Move-in or move-out cleaning",
-  };
-
-  const frequencyLabels = {
-    one_time: "One-time service",
-    weekly: "Weekly service",
-    biweekly: "Every two weeks",
-    monthly: "Monthly service",
-  };
-
-  document.querySelector(
-    "#booking-initial-price"
-  ).textContent = moneyFormatter.format(
-    quote.initialPrice
-  );
-
-  const recurringBlock = document.querySelector(
-    "#booking-recurring-block"
-  );
-
-  if (
-    quote.recurringPrice !== null &&
-    quote.recurringPrice !== undefined
-  ) {
-    document.querySelector(
-      "#booking-recurring-price"
-    ).textContent = moneyFormatter.format(
-      quote.recurringPrice
-    );
-
-    document.querySelector(
-      "#booking-recurring-label"
-    ).textContent =
-      `${frequencyLabels[quote.recurringFrequency]} afterward`;
-
-    recurringBlock.hidden = false;
-  }
-
-  document.querySelector(
-    "#booking-service-summary"
-  ).textContent =
-    `${serviceLabels[selections.service]} · ` +
-    `${frequencyLabels[selections.frequency]} · ` +
-    `${selections.bedrooms} bedrooms · ` +
-    `${selections.bathrooms} bathrooms`;
-
-  document.querySelector(
-    "#bookingZipCode"
-  ).value = selections.zipCode;
-
-  const requestedDate =
-    document.querySelector("#requestedDate");
-
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  requestedDate.min =
-    tomorrow.toISOString().split("T")[0];
-    
-  const selectedSlot =
-    document.querySelector("#selectedSlot");
-
-  const availabilityStatus =
-    document.querySelector("#availability-status");
-
-  requestedDate.addEventListener("change", () => {
-    loadAvailability({
-      requestedDate: requestedDate.value,
-      selections,
-      selectedSlot,
-      availabilityStatus,
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submitting || uncertain || !form.reportValidity()) return;
+    const chosen = offeredSlots.find(slot => slot.slotId === slots.value);
+    if (!chosen || loadedDate !== date.value) {
+      status.textContent = 'Please choose a current appointment time.';
+      return;
+    }
+    submitting = true;
+    submit.disabled = true;
+    submit.textContent = 'Submitting…';
+    status.textContent = 'Saving your request…';
+    const fields = Object.fromEntries(new FormData(form));
+    const body = {
+      firstName: String(fields.firstName).trim(), lastName: String(fields.lastName).trim(),
+      email: String(fields.email).trim(), phone: String(fields.phone).trim(),
+      address: String(fields.address).trim(), city: String(fields.city).trim(),
+      zipCode: selections.zipCode, requestedDate: loadedDate,
+      selectedSlotId: chosen.slotId, slotLabel: chosen.label, slotStart: chosen.start, slotEnd: chosen.end,
+      notes: String(fields.bookingNotes ?? '').trim(), ...selections,
+      idempotencyKey: crypto.randomUUID(),
+    };
+    // Prevent edits while a write is in flight; no automatic write retries.
+    for (const control of form.elements) control.disabled = true;
+    try {
+      const data = await postJson(BOOKING_ENDPOINT, body);
+      const receipt = validateBookingReceipt(data);
+      try { sessionStorage.removeItem(QUOTE_STORAGE_KEY); } catch { /* No receipt depends on browser storage. */ }
+      location.assign(`/thank-you.html?booking=${encodeURIComponent(receipt.bookingReference)}`);
+    } catch (error) {
+      uncertain = true;
+      status.textContent = 'We could not verify receipt of your request. Please call (512) 553-6367 before submitting again so we can check it.';
+    } finally {
+      submitting = false;
+      // A timeout could follow a successful server write. Keep repeat submits blocked.
+      submit.textContent = uncertain ? 'Contact us to check your request' : 'Request appointment';
+    }
   });
-});
 }
-
-async function loadAvailability({
-  requestedDate,
-  selections,
-  selectedSlot,
-  availabilityStatus,
-}) {
-  selectedSlot.disabled = true;
-
-  selectedSlot.innerHTML =
-    '<option value="">Checking availability…</option>';
-
-  availabilityStatus.textContent =
-    "Checking the Casa Vera calendar…";
-
-  if (!requestedDate) {
-    selectedSlot.innerHTML =
-      '<option value="">Choose a date first</option>';
-
-    availabilityStatus.textContent = "";
-    return;
-  }
-
-  try {
-    const response = await fetch(AVAILABILITY_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        requestedDate,
-        service: selections.service,
-        squareFootageBand:
-          selections.squareFootageBand,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.message ||
-        "Availability request failed."
-      );
-    }
-
-    if (!Array.isArray(data.slots)) {
-      throw new Error(
-        "The availability response did not contain a slots array."
-      );
-    }
-
-    selectedSlot.innerHTML =
-      '<option value="">Choose an available time</option>';
-
-    if (data.slots.length === 0) {
-      selectedSlot.innerHTML =
-        '<option value="">No times available</option>';
-
-      availabilityStatus.textContent =
-        "No appointments are available on this date. Please choose another date.";
-
-      return;
-    }
-
-    for (const slot of data.slots) {
-      const option = document.createElement("option");
-
-      option.value = slot.slotId;
-      option.textContent = slot.label;
-
-      /*
-        Save the exact calendar times on the option.
-        The booking request will use these later.
-      */
-      option.dataset.start = slot.start;
-      option.dataset.end = slot.end;
-
-      selectedSlot.appendChild(option);
-    }
-
-    selectedSlot.disabled = false;
-
-    availabilityStatus.textContent =
-      data.slots.length === 1
-        ? "1 appointment time is available."
-        : `${data.slots.length} appointment times are available.`;
-  } catch (error) {
-    console.error(
-      "Availability request failed:",
-      error
-    );
-
-    selectedSlot.innerHTML =
-      '<option value="">Unable to load times</option>';
-
-    availabilityStatus.textContent =
-      "We could not check availability right now. Please try another date or refresh the page.";
-  }
-}
-
-const BOOKING_ENDPOINT =
-  "https://hooks.casaveratx.com/webhook/casavera-booking";
-
-const bookingForm = document.querySelector("#booking-form");
-const bookingStatus = document.querySelector("#booking-status");
-
-bookingForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  if (!bookingForm.reportValidity()) {
-    return;
-  }
-
-  const storedQuoteText =
-    sessionStorage.getItem("casaVeraQuote");
-
-  if (!storedQuoteText) {
-    window.location.replace("/quote.html");
-    return;
-  }
-
-  const storedData = JSON.parse(storedQuoteText);
-  const selections = storedData.customerSelections;
-
-  const formData = new FormData(bookingForm);
-
-  const submitButton =
-  bookingForm.querySelector('button[type="submit"]');
-
-  const selectedSlotField =
-  document.querySelector("#selectedSlot");
-
-  const selectedOption =
-  selectedSlotField.options[selectedSlotField.selectedIndex];
-
-if (
-  !selectedOption ||
-  !selectedOption.value ||
-  !selectedOption.dataset.start ||
-  !selectedOption.dataset.end
-) {
-  bookingStatus.textContent =
-    "Please choose an available appointment time.";
-
-  return;
-}
-
-  const requestBody = {
-    firstName: String(formData.get("firstName")).trim(),
-    lastName: String(formData.get("lastName")).trim(),
-    email: String(formData.get("email")).trim(),
-    phone: String(formData.get("phone")).trim(),
-    address: String(formData.get("address")).trim(),
-    city: String(formData.get("city")).trim(),
-    zipCode: String(formData.get("bookingZipCode")).trim(),
-    requestedDate: formData.get("requestedDate"),
-    selectedSlotId: selectedOption.value,
-    slotLabel: selectedOption.textContent,
-    slotStart: selectedOption.dataset.start,
-    slotEnd: selectedOption.dataset.end,    notes: String(formData.get("bookingNotes") || "").trim(),
-
-    service: selections.service,
-    frequency: selections.frequency,
-    bedrooms: selections.bedrooms,
-    bathrooms: selections.bathrooms,
-    squareFootageBand: selections.squareFootageBand,
-    condition: selections.condition,
-  };
-
-  submitButton.disabled = true;
-  submitButton.textContent = "Submitting…";
-  bookingStatus.textContent = "";
-
-  try {
-    const response = await fetch(BOOKING_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      bookingStatus.textContent =
-        data.message ||
-        "We could not submit your booking. Please check your information.";
-
-      return;
-    }
-
-    sessionStorage.removeItem("casaVeraQuote");
-
-    window.location.href =
-      `/thank-you.html?booking=${encodeURIComponent(
-        data.bookingReference || ""
-      )}`;
-  } catch (error) {
-    console.error("Booking request failed:", error);
-
-    bookingStatus.textContent =
-      "We could not submit your booking right now. Please try again.";
-  } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "Continue";
-  }
-});

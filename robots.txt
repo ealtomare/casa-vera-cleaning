@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /thank-you
+Disallow: /booking
+Sitemap: https://casaveratx.com/sitemap.xml

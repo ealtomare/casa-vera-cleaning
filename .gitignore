@@ -1,0 +1,8 @@
+dist/
+.openai/
+.DS_Store
+node_modules/
+.env
+.env.*
+!.env.example
+test-results/
