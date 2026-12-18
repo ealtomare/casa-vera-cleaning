@@ -12,7 +12,7 @@ npm run build
 python3 -m http.server 8000 --directory dist
 ```
 
-Open `http://localhost:8000`. The local static server does not process Netlify submissions. The native form is processed only after deployment to a Netlify project with form detection enabled.
+Open `http://localhost:8000`. The local static server does not process Netlify submissions or proxy the estimate route. Use a Netlify preview for both integrations. The native form is processed only after deployment to a Netlify project with form detection enabled.
 
 ## What is included
 

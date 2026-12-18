@@ -7,3 +7,10 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Keep the anonymous estimate on this origin in previews and production.
+# This rule is deliberately limited to pricing. It never targets booking.
+[[redirects]]
+  from = "/api/estimate"
+  to = "https://hooks.casaveratx.com/webhook/casavera-quote"
+  status = 200
