@@ -2,46 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Instant Cleaning Quote | Casa Vera Cleaning</title>
 
-  <!-- Change this path if your stylesheet has a different name -->
   <link rel="stylesheet" href="styles.css">
+<meta name="robots" content="noindex">
 </head>
 
 <body>
-  <main class="quote-page">
+  <a class="skip-link" href="#main">Skip to content</a><main class="quote-page" id="main">
     <section class="quote-container">
-      <header class="quote-header">
+      <a class="back-link" href="/">Casa Vera Cleaning home</a><noscript><p class="notice">The instant estimator needs JavaScript. <a href="/#quote">Use our regular quote request form</a>, which works without it.</p></noscript>
+<header class="quote-header">
         <p class="eyebrow">Casa Vera Cleaning</p>
 
-        <h1>Get your cleaning price</h1>
+        <h1>Estimate your cleaning</h1>
 
-        <p>
-          Answer a few questions to receive an instant estimate.
-          No phone call or credit card required.
-        </p>
+        <p>Answer a few questions for an estimate. Final scope, applicable sales tax, and appointment details are confirmed separately.</p>
       </header>
 
-      <form id="quote-form">
+      <form id="quote-form" method="post">
         <div class="form-field">
           <label for="zipCode">ZIP code</label>
 
-          <input
-            id="zipCode"
-            name="zipCode"
-            type="text"
-            inputmode="numeric"
-            pattern="[0-9]{5}"
-            maxlength="5"
-            autocomplete="postal-code"
-            placeholder="78745"
-            required
-          >
+          <input id="zipCode" name="zipCode" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="78745" required>
         </div>
 
         <div class="form-field">
@@ -105,11 +90,7 @@
             Approximate home size
           </label>
 
-          <select
-            id="squareFootageBand"
-            name="squareFootageBand"
-            required
-          >
+          <select id="squareFootageBand" name="squareFootageBand" required>
             <option value="">Choose a size</option>
             <option value="under_1000">Under 1,000 sq. ft.</option>
             <option value="1000_1499">1,000–1,499 sq. ft.</option>
@@ -120,16 +101,12 @@
           </select>
         </div>
 
+        <p class="form-note">Larger home or unsure of the size? <a href="/#quote">Ask us for a custom quote</a>.</p>
         <fieldset class="form-field">
           <legend>Current condition</legend>
 
           <label class="radio-option">
-            <input
-              type="radio"
-              name="condition"
-              value="maintained"
-              required
-            >
+            <input type="radio" name="condition" value="maintained" required>
 
             <span>
               <strong>Regularly maintained</strong>
@@ -138,11 +115,7 @@
           </label>
 
           <label class="radio-option">
-            <input
-              type="radio"
-              name="condition"
-              value="extra_attention"
-            >
+            <input type="radio" name="condition" value="extra_attention">
 
             <span>
               <strong>Needs extra attention</strong>
@@ -153,11 +126,7 @@
           </label>
 
           <label class="radio-option">
-            <input
-              type="radio"
-              name="condition"
-              value="significant_buildup"
-            >
+            <input type="radio" name="condition" value="significant_buildup">
 
             <span>
               <strong>Significant buildup</strong>
@@ -168,19 +137,12 @@
           </label>
         </fieldset>
 
-        <button id="quote-button" type="submit">
-          Get my price
-        </button>
+        <button id="quote-button" class="button" type="submit" disabled>Get my estimate</button>
 
         <p id="form-status" role="status" aria-live="polite"></p>
       </form>
 
-      <section
-        id="quote-result"
-        class="quote-result"
-        aria-live="polite"
-        hidden
-      >
+      <section id="quote-result" class="quote-result" aria-live="polite" hidden>
         <p class="eyebrow">Your Casa Vera estimate</p>
 
         <div class="price-block">
@@ -195,13 +157,13 @@
 
         <p id="quote-message"></p>
 
-        <button id="continue-button" type="button">
-          See available times
+        <button id="continue-button" class="button" type="button">
+          Request this cleaning
         </button>
       </section>
-    </section>
+    <p class="contact-note">Need help? <a href="/#quote">Request a quote from our team</a> or call <a href="tel:+15125536367">(512) 553-6367</a>.</p></section>
   </main>
 
-  <script src="quote.js?v=2"></script>
+  <script src="quote.js" type="module"></script>
 </body>
 </html>
