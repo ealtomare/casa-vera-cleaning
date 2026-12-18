@@ -29,13 +29,13 @@
     <main id="main">
         <section class="hero">
             <p class="eyebrow">Home cleaning in Austin, Texas</p>
-<h1>A cleaner home. More time for you.</h1>
-            <p>Casa Vera Cleaning helps you arrange thoughtful, detail-focused cleaning for houses, apartments, and move-outs across the Austin area.</p>
+<h1>A cleaner home.<br>More time for you.</h1>
+            <p>From regular visits to a deep clean before moving day, we’ll help you choose the right cleaning for your Austin home or apartment.</p>
             <div class="hero-buttons">
                 <a class="button" href="#quote">Request a Quote</a>
                 <a class="button secondary-button" href="#services">View Services</a>
             </div>
-        <p class="hero-note">Share your needs. Review your quote. Confirm your appointment.</p></section>
+        <p class="hero-note">Prefer to talk? <a href="tel:+15125536367">Call (512) 553-6367</a>.</p></section>
 
         <section id="services" class="section">
             <h2>Cleaning Services</h2>
@@ -149,19 +149,20 @@
             <p>Tell us about your home and the type of cleaning you need.
                 We'll follow up with pricing and availability.
             </p>
-            <p class="form-note" id="quote-expectations">Submitting this form requests a quote. It does not reserve an appointment or charge you. Final pricing depends on the agreed scope; applicable sales tax is additional.</p>
+            <p class="contact-note">Want a price first? <a href="/quote">Get an instant estimate</a> without sharing your contact details.</p>
+            <p class="form-note" id="quote-expectations">Sending this request does not reserve an appointment or charge you. We confirm the final price and any applicable sales tax with you.</p>
             <p class="contact-note">
                 Prefer to email? Reach us at <a href="mailto:hello@casaveratx.com">hello@casaveratx.com</a>.
             </p>
                 <p class="form-note">Please do not include payment card details, alarm codes, or door codes here.</p>
 </div>
-<form class="quote-form" name="quote-request" method="POST" data-netlify="true" action="/thank-you.html" netlify-honeypot="bot-field" aria-describedby="quote-expectations">
+            <form class="quote-form" name="quote-request" method="POST" data-netlify="true" action="/thank-you" netlify-honeypot="bot-field" aria-describedby="quote-expectations">
                 <input type="hidden" name="form-name" value="quote-request">
                 <p class="honeypot" aria-hidden="true"><label>Leave this field empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 <p class="form-note full-width">Fields marked * are required.</p>
 <div class="form-group">
                     <label for="name">Name *</label>
-                    <input id="name" type="text" name="name" required autocomplete="name" maxlength="100">
+                    <input id="name" type="text" name="name" pattern=".*\S.*" required autocomplete="name" maxlength="100">
                 </div>
 
                 <div class="form-group">
@@ -171,7 +172,7 @@
 
                 <div class="form-group">
                     <label for="phone">Phone *</label>
-                    <input id="phone" type="tel" name="phone" required autocomplete="tel" maxlength="30">
+                    <input id="phone" type="tel" name="phone" pattern="(?:[^0-9]*[0-9]){7,}.*" title="Include at least seven digits." required autocomplete="tel" maxlength="30">
                 </div>
 
                 <div class="form-group">
@@ -190,7 +191,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="home-size">Home Size *</label>
+                    <label for="home-size">Bedrooms *</label>
                     <select id="home-size" name="home-size" required>
                         <option value="">Select a home size</option>
                         <option value="studio-1-bed">Studio / 1 Bedroom</option>

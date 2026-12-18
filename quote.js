@@ -81,5 +81,8 @@ form.addEventListener('submit', async event => {
   }
 });
 continueButton.addEventListener('click', () => {
-  location.href = ONLINE_BOOKING_ENABLED && canContinue ? '/booking.html' : '/?from=estimate#quote';
+  location.href = ONLINE_BOOKING_ENABLED && canContinue ? '/booking' : (canContinue ? '/?from=estimate#quote' : '/#quote');
 });
+
+// Enable submission only after the estimate handler is ready.
+button.disabled = false;

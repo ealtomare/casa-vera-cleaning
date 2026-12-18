@@ -25,14 +25,14 @@ Open `http://localhost:8000`. The local static server does not process Netlify s
 
 ## Deliberate release boundary
 
-`ONLINE_BOOKING_ENABLED` in `site-config.mjs` stays `false` until the actual n8n/Postgres booking insert, capacity rules, idempotency, calendar changes and delivery effects are verified. This preserves the prior instruction to leave the unfinished `Create Pending Website Booking` node disconnected. A quote request continues to use Netlify and remains a request until Casa Vera confirms it.
+`ONLINE_BOOKING_ENABLED` in `site-config.mjs` stays `false` until the actual n8n/Postgres booking insert, capacity rules, idempotency, calendar changes and delivery effects are verified. A quote request continues to use Netlify and remains a request until Casa Vera confirms it.
 
-The quote page is kept available at `/quote.html` for integration review. The homepage's primary action remains the native inquiry form. The anonymous pricing endpoint returned a valid quote during the December 15, 2026 review; its financial viability and current staffing are separate business decisions.
+## Release checks
 
-See [deployment](docs/DEPLOYMENT.md), [backend contract](docs/BACKEND_CONTRACT.md), [project specification](planning/PROJECT_SPEC.md), and [stack evidence](planning/STACK_USAGE.md).
+Netlify runs the tests and builds the public files into `dist/`. Open the PR preview before merging into `main`.
 
-## Origin
-
-Repository: https://github.com/ealtomare/casa-vera-cleaning
-
-Implementation baseline: `865a58c15d50479a165e50d036d4532fb6fb2b2c`. The baseline quote JavaScript, booking JavaScript and CSS matched the public site on December 15, 2026. Changes were developed on `work/casa-vera-launch-completion`.
+1. Check the home page at desktop and phone widths. Pick a move clean and confirm the one-time frequency.
+2. Open the estimator from the quote section. Confirm a valid price and that “Request this cleaning” carries the selections into the form.
+3. Confirm the booking page offers a manual inquiry. It must not write to a calendar or accept payment.
+4. Send a clearly labeled internal test through the native form. Verify the acknowledgment, one matching submission in Netlify Forms and the corresponding email notification.
+5. After the production deploy, verify the published revision, navigation and quote flow on https://casaveratx.com. Avoid double submissions on a slow connection.

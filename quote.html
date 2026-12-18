@@ -6,7 +6,6 @@
 
   <title>Instant Cleaning Quote | Casa Vera Cleaning</title>
 
-  <!-- Change this path if your stylesheet has a different name -->
   <link rel="stylesheet" href="styles.css">
 <meta name="robots" content="noindex">
 </head>
@@ -23,7 +22,7 @@
         <p>Answer a few questions for an estimate. Final scope, applicable sales tax, and appointment details are confirmed separately.</p>
       </header>
 
-      <form id="quote-form">
+      <form id="quote-form" method="post">
         <div class="form-field">
           <label for="zipCode">ZIP code</label>
 
@@ -102,6 +101,7 @@
           </select>
         </div>
 
+        <p class="form-note">Larger home or unsure of the size? <a href="/#quote">Ask us for a custom quote</a>.</p>
         <fieldset class="form-field">
           <legend>Current condition</legend>
 
@@ -137,7 +137,7 @@
           </label>
         </fieldset>
 
-        <button id="quote-button" type="submit">Get my estimate</button>
+        <button id="quote-button" class="button" type="submit" disabled>Get my estimate</button>
 
         <p id="form-status" role="status" aria-live="polite"></p>
       </form>
@@ -157,8 +157,8 @@
 
         <p id="quote-message"></p>
 
-        <button id="continue-button" type="button">
-          See available times
+        <button id="continue-button" class="button" type="button">
+          Request this cleaning
         </button>
       </section>
     <p class="contact-note">Need help? <a href="/#quote">Request a quote from our team</a> or call <a href="tel:+15125536367">(512) 553-6367</a>.</p></section>

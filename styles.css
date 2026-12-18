@@ -469,7 +469,19 @@ footer { text-align: left; padding: 40px max(6%, calc((100vw - 1200px) / 2)); }
 .quote-container h2 { line-height: 1.25; }
 .quote-header { margin-top: 28px; }
 .notice { padding: 24px; margin: 28px 0; background: var(--color-primary-light); border-radius: 12px; }
-.notice h2 { margin-top: 0; }
+.notice h2, .hero .notice h2 { font-size: 1.45rem; margin: 0 0 12px; }
+.hero .notice { max-width: 680px; background: #fff; }
+.hero .notice p { font-size: 1rem; }
+.hero .button + p { margin-top: 24px; }
+.hero .hero-note a { font-weight: 700; }
+.service-card { display: flex; flex-direction: column; }
+.service-card a { margin-top: auto; }
+.form-group select { text-overflow: ellipsis; }
+.form-field, fieldset.form-field { min-inline-size: 0; }
+.radio-option:has(input:checked) { background: #e8efe4; border-color: var(--color-primary); }
+.radio-option input { accent-color: var(--color-primary); }
+.price-block strong { white-space: nowrap; }
+#form-status:empty { display: none; }
 .notice p:last-child { margin-bottom: 0; }
 .policy h2 { margin-top: 32px; font-size: 1.3rem; }
 .back-link { display: inline-block; padding: 12px 0; }
@@ -480,7 +492,7 @@ button:disabled { cursor: not-allowed; opacity: 0.65; }
 @media (max-width: 800px) {
   .site-header { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0 24px; }
   .site-logo { width: 210px; }
-  nav { flex-direction: row; gap: 8px 20px; padding-bottom: 12px; }
+  nav { flex-direction: row; gap: 2px 16px; padding-bottom: 12px; font-size: .95rem; }
   .hero { padding-top: 44px; padding-bottom: 48px; }
   .hero h1 { max-width: 600px; }
   .quote-section { grid-template-columns: 1fr; gap: 28px; }
@@ -488,6 +500,12 @@ button:disabled { cursor: not-allowed; opacity: 0.65; }
 }
 @media (max-width: 520px) {
   .quote-form { grid-template-columns: 1fr; }
+  .site-header { justify-content: center; }
+  nav { justify-content: center; gap: 2px 12px; font-size: 0.88rem; }
+  .hero h1 { font-size: clamp(2rem, 9vw, 2.75rem); }
+  .hero p { font-size: 1.08rem; }
+  .quote-page { padding-top: 1.25rem; }
+  .price-block { flex-wrap: wrap; gap: .25rem 1rem; }
   .hero-buttons { flex-direction: column; align-items: stretch; }
   .hero-buttons .button { width: 100%; }
   .section { padding: 44px 6%; }

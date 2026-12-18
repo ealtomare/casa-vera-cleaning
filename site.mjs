@@ -14,6 +14,8 @@ function alignFrequency() {
   if (service.value === 'move') frequency.value = 'one_time';
   if (service.value === 'recurring' && frequency.value === 'one_time') frequency.value = '';
 }
+alignFrequency();
+window.addEventListener('pageshow', alignFrequency);
 service.addEventListener('change', alignFrequency);
 for (const link of document.querySelectorAll('[data-service]')) {
   link.addEventListener('click', () => { service.value = link.dataset.service; alignFrequency(); });
